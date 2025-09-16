@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <title>Zhonghua SIL Portal</title>
+    <?!= include('LoginStylesheet'); ?>
+  </head>
+  <body>
+    <div class="login-container">
+      <div class="login-panel">
+        <div class="login-content">
+          <div class="login-header">
+            <h3>Zhonghua SIL Portal</h3>
+            <h1>SIL,<br>Reimagined.</h1>
+            <p>Sign in with your MIMS account to continue.</p>
+          </div>
+          <div class="login-actions">
+            <button id="login-button" class="btn-login">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21.818 10.1818C21.818 9.54545 21.7554 8.93182 21.6436 8.34091H12V11.8182H17.6482C17.4309 13.0682 16.7418 14.1477 15.6818 14.8818V17.0682H18.3818C19.9509 15.5807 20.8918 13.5352 20.8918 11.0227C20.8918 10.7455 20.8655 10.4682 20.8182 10.1818H21.818Z" fill="#4285F4"/><path d="M12 22C14.9818 22 17.4727 21.0193 19.3818 19.3818L16.6818 17.0682C15.7191 17.7273 14.4918 18.1591 12 18.1591C9.20818 18.1591 6.81818 16.3523 5.94182 13.8818H3.18182V16.1182C4.94182 19.6523 8.18182 22 12 22Z" fill="#34A853"/><path d="M5.94182 13.8818C5.72455 13.2455 5.59182 12.5568 5.59182 11.8409C5.59182 11.125 5.72455 10.4364 5.94182 9.79999V7.56363H3.18182C2.42818 9.01932 2 10.3818 2 11.8409C2 13.3 2.42818 14.6625 3.18182 16.1182L5.94182 13.8818Z" fill="#FBBC05"/><path d="M12 5.52273C13.6364 5.52273 15.0918 6.08636 16.2 7.14773L18.7509 4.68182C16.8645 2.97273 14.5918 2 12 2C8.18182 2 4.94182 4.34773 3.18182 7.56364L5.94182 9.8C6.81818 7.32954 9.20818 5.52273 12 5.52273Z" fill="#EA4335"/></svg>
+              <span>Sign in with Google</span>
+            </button>
+          </div>
+          <div id="login-status" class="login-status"></div>
+        </div>
+      </div>
+      <div class="showcase-panel">
+        <div class="showcase-gradient"></div>
+        <ul class="feature-list">
+            <li>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path><path d="M22 12A10 10 0 0 0 12 2v10z"></path></svg>
+                <span>View all your SIL submissions in one dashboard.</span>
+            </li>
+            <li>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                <span>Receive and review teacher feedback instantly.</span>
+            </li>
+            <li>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                <span>Use the Draft Pad to write & save reflections anytime.</span>
+            </li>
+            <li>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                <span>Teachers can oversee class and student progress seamlessly.</span>
+            </li>
+             <li>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+                <span>Access SIL reflection resources and official guides.</span>
+            </li>
+            <li>
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10V3H3v18h10"></path><path d="M21 10l-10 4-10-4"></path><path d="M17 22v-5l-3 1.5L17 17l3-1.5-3 1.5"></path></svg>
+                <span>Submit your final reflections directly through the portal.</span>
+            </li>
+        </ul>
+      </div>
+    </div>
+    <?!= include('LoginJavaScript'); ?>
+  </body>
+</html>

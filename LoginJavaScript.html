@@ -1,0 +1,43 @@
+<script>
+    const loginButton = document.getElementById('login-button');
+    const statusDiv = document.getElementById('login-status');
+
+    function showStatus(message, isLoading = false) {
+        statusDiv.textContent = message;
+        loginButton.disabled = isLoading;
+    }
+
+    function attemptLogin() {
+        showStatus('Authenticating...', true);
+        google.script.run
+            .withSuccessHandler(user => {
+                if (user && user.email) {
+                    showStatus(`Welcome, ${user.name}. Loading portal...`, true);
+                    google.script.run
+                        .withSuccessHandler(htmlOutput => {
+                            document.open();
+                            document.write(htmlOutput);
+                            document.close();
+                        })
+                        .withFailureHandler(err => {
+                            showStatus(`Error loading app: ${err.message}`, false);
+                        })
+                        .loadMainApp();
+                } else {
+                     showStatus(user.error || 'Please click the button to sign in.', false);
+                }
+            })
+            .withFailureHandler(err => {
+                 showStatus(`Authentication failed. Please try again.`, false);
+                 console.error('Login failure:', err);
+            })
+            .withUserObject(this) // This is the key part to trigger the auth popup
+            .getUserData(); // We call getUserData to check/trigger login
+    }
+
+    loginButton.addEventListener('click', attemptLogin);
+
+    document.addEventListener('DOMContentLoaded', () => {
+      showStatus('Please sign in to proceed.', false);
+    });
+</script>

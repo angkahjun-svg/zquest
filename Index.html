@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <!-- The title will be set by JavaScript after loading -->
+  <?!= include('Stylesheet'); ?>
+</head><body>
+  <div class="background-gradient"></div>
+  <main class="container" id="app-container">
+    
+    <!-- Taskbar Navigation (LOGOUT BUTTON REMOVED FROM HERE) -->
+    <nav class="taskbar is-hidden">
+      <div class="taskbar-tabs">
+        <button class="taskbar-tab student-tab admin-tab" data-view="dashboard"><span>Dashboard</span><span class="notification-dot"></span></button>
+        <button class="taskbar-tab student-tab" data-view="resources"><span>Reflections</span></button>
+        <button class="taskbar-tab student-tab" data-view="notepad"><span>Draft Pad</span></button>
+        <button class="taskbar-tab student-tab" data-view="submit"><span>Submit</span></button>
+        <button class="taskbar-tab staff-admin-tab" data-view="statistics"><span>Submissions</span></button>
+        <button class="taskbar-tab staff-tab" data-view="comment"><span>Comment</span></button>
+      </div>
+      <div class="taskbar-actions">
+        <div id="taskbar-status-badge"></div>
+        <!-- The logout button is no longer here -->
+      </div>
+    </nav>
+
+    <!-- Back Button -->
+    <button class="back-button btn btn-outline is-hidden" data-view="homepage">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+        <span>Home</span>
+    </button>
+    
+    <!-- Homepage View -->
+    <section id="homepage" class="view is-active">
+        <div class="welcome-section">
+            <h1 class="welcome-title">Zhonghua SIL Portal</h1>
+            <p class="welcome-subtitle">Welcome, <span id="user-name">[User]</span></p>
+        </div>
+        <div class="home-grid">
+            <button class="home-card student-view-card admin-view-card" data-view="dashboard">
+                <div class="home-card-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg></div>
+                <div class="home-card-content">
+                    <div class="home-card-title">Dashboard</div>
+                    <div class="home-card-description">View your personal submissions</div>
+                </div>
+            </button>
+            <button class="home-card student-view-card" data-view="notepad">
+                <div class="home-card-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg></div>
+                <div class="home-card-content">
+                    <div class="home-card-title">Draft Pad</div>
+                    <div class="home-card-description">Write and auto-save your reflections</div>
+                </div>
+            </button>
+            <button class="home-card student-view-card" data-view="resources">
+                <div class="home-card-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg></div>
+                <div class="home-card-content">
+                    <div class="home-card-title">Reflections</div>
+                    <div class="home-card-description">Access reflection templates and resources</div>
+                </div>
+            </button>
+            <button class="home-card student-view-card" data-view="submit">
+                <div class="home-card-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></div>
+                <div class="home-card-content">
+                    <div class="home-card-title">Submit Reflection</div>
+                    <div class="home-card-description">Submit your completed reflection</div>
+                </div>
+            </button>
+            <button class="home-card staff-admin-view-card" data-view="statistics">
+                <div class="home-card-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div>
+                <div class="home-card-content">
+                    <div class="home-card-title">View Submissions</div>
+                    <div class="home-card-description">Oversee student progress</div>
+                </div>
+            </button>
+            <button class="home-card" data-action="start-tutorial">
+                <div class="home-card-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></div>
+                <div class="home-card-content">
+                    <div class="home-card-title">How to Use</div>
+                    <div class="home-card-description">A quick guide on how to use this portal</div>
+                </div>
+            </button>
+        </div>
+    </section>
+    
+    <!-- Other Views -->
+    <section id="dashboard" class="view is-hidden"><div class="content-wrapper"></div></section>
+    <section id="resources" class="view is-hidden"><div class="section-title">Reflection Resources</div><div class="resources-buttons"><a href="https://sites.google.com/moe.edu.sg/zhonghua-sil/home/sec-1" target="_blank" class="btn btn-primary"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg><span>Sec 1 Reflections</span></a><a href="https://sites.google.com/moe.edu.sg/zhonghua-sil/home/sec-2-5" target="_blank" class="btn btn-primary"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg><span>Sec 2–5 Reflections</span></a></div></section>
+    <section id="notepad" class="view is-hidden">
+      <div class="section-title">Reflection Draft Pad</div>
+      <div class="notepad-container"><div class="notepad-editor"><textarea id="note-textarea" placeholder="Start writing your reflection here..."></textarea></div><div class="notepad-toolbar"><div class="notepad-actions"><button class="btn btn-primary" data-action="save-note">Save</button><button class="btn btn-outline" data-action="load-note">Load</button><button class="btn btn-outline" data-action="clear-editor">Clear</button><button class="btn btn-outline" data-action="export-text">Export</button></div><div id="word-counter" class="word-counter-display">0 words</div></div></div>
+      <div id="message-area" class="message"></div>
+    </section>
+    <section id="submit" class="view is-hidden"><div class="section-title">Submit Your Reflection</div><div class="form-container"><iframe src="https://docs.google.com/forms/d/e/1FAIpQLScMYTlkhuYVC8UKQC6Ul4rkefoxiYpLOVzGx1j6Czvn67wAog/viewform?embedded=true" width="100%" height="800" frameborder="0">Loading...</iframe></div></section>
+    <section id="statistics" class="view is-hidden"><div class="content-wrapper"></div></section>
+    <section id="comment" class="view is-hidden"><div class="content-wrapper"></div></section>
+  </main>
+
+  <!-- Modals -->
+  <div id="confirm-clear-modal" class="modal-overlay is-hidden"><div class="modal-box"><div class="modal-header"><div class="modal-icon-wrapper error"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></div><h3>Are you sure?</h3></div><p>This will permanently delete your saved draft from the server. This action cannot be undone.</p><div class="modal-buttons"><button class="btn btn-outline" data-action="close-modal">Cancel</button><button class="btn btn-danger" data-action="confirm-clear">Yes, Delete</button></div></div></div>
+  <div id="tutorial-modal" class="modal-overlay is-hidden"><div class="modal-box"><div class="modal-header"><div class="modal-icon-wrapper info"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg></div><h3 id="tutorial-title">Portal Guide</h3></div><div id="tutorial-content" class="tutorial-content"></div><div class="modal-buttons"><button class="btn btn-primary" data-action="close-modal">Got it!</button></div></div></div>
+
+  <!-- ACTION BUTTONS MOVED HERE -->
+  <div class="fixed-action-buttons">
+    <button id="logout-button" class="btn-logout" data-action="logout" title="Logout">
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+    </button>
+    <button id="theme-toggle" class="theme-toggle-button" aria-label="Toggle theme">
+        <span class="icon sun-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+        </span>
+        <span class="icon moon-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+        </span>
+    </button>
+  </div>
+
+  <!-- Templates -->
+  <template id="template-user-info-card"><div class="user-info-card"><div class="user-info-header"><div class="user-info-name" data-field="user-name-and-role"></div><div class="user-info-sil" data-field="latest-sil-number"></div></div><div class="user-info-latest"><h4>Your Latest Reflection (<span data-field="latest-sil-tier"></span>)</h4><div class="detail-item"><div class="detail-label">What I did and learned</div><div class="detail-text" data-field="learn"></div></div><div class="detail-item"><div class="detail-label">Challenge Faced</div><div class="detail-text" data-field="challenge"></div></div><div class="detail-item"><div class="detail-label">How I want to grow</div><div class="detail-text" data-field="grow"></div></div></div></div></template>
+  <template id="template-dashboard-item"><div class="stat-student-row"><div class="stat-header" data-action="toggle-details"><div><div class="stat-header-name"></div><div class="stat-header-email"></div></div><div class="stat-header-info"><span class="comment-icon-wrapper is-hidden"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span><span class="stat-toggle-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span></div></div><div class="stat-submissions-list"><div class="details-inner-wrapper"><div class="detail-item"><div class="detail-label">What I did and learned</div><div class="detail-text" data-field="learn"></div></div><div class="detail-item"><div class="detail-label">Challenge Faced</div><div class="detail-text" data-field="challenge"></div></div><div class="detail-item"><div class="detail-label">How I want to grow</div><div class="detail-text" data-field="grow"></div></div><div class="teacher-comment-card is-hidden"><div class="detail-label">Teacher's Comment</div><div class="detail-text" data-field="comment"></div></div></div></div></div></template>
+  <template id="template-class-card"><button class="class-card"><div class="class-card-name"></div><div class="class-card-count"></div></button></template>
+  <template id="template-student-row"><div class="stat-student-row"><div class="stat-header" data-action="toggle-details"><div><div class="stat-header-name"></div><div class="stat-header-email"></div></div><div class="stat-header-info"><span class="comment-icon-wrapper is-hidden"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span><span class="stat-submission-count"></span><span class="stat-toggle-icon"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span></div></div><div class="stat-submissions-list"><div class="details-inner-wrapper"></div></div></div></template>
+  <template id="template-submission-entry"><div class="submission-entry"><div class="detail-item"><div class="detail-label" data-field="sil-number-ts"></div></div><div class="detail-item"><div class="detail-label">What I did and learned</div><div class="detail-text" data-field="learn"></div></div><div class="detail-item"><div class="detail-label">Challenge Faced</div><div class="detail-text" data-field="challenge"></div></div><div class="detail-item"><div class="detail-label">How I want to grow</div><div class="detail-text" data-field="grow"></div></div><div class="submission-actions"></div></div></template>
+  <template id="template-comment-view"><div class="comment-view-header"><button class="btn btn-outline" data-action="back-to-student-list">← Back to Student List</button></div><h3 class="section-title">Leave a Comment</h3><div class="comment-for-student"><h4>For: <strong data-field="student-name"></strong> (<span data-field="student-email"></span>)</h4><p>On Submission: <strong data-field="sil-number"></strong></p></div><div class="reflection-preview"><div class="detail-item"><div class="detail-label">What I did and learned</div><div class="detail-text" data-field="learn"></div></div><div class="detail-item"><div class="detail-label">Challenge Faced</div><div class="detail-text" data-field="challenge"></div></div><div class="detail-item"><div class="detail-label">How I want to grow</div><div class="detail-text" data-field="grow"></div></div></div><div class="comment-input-area"><textarea id="comment-textarea" placeholder="Enter your new feedback here..."></textarea><div class="comment-actions"><button class="btn btn-primary" data-action="submit-comment">Save Comment</button></div></div></template>
+  <template id="template-placeholder"><div class="placeholder-content"><div class="placeholder-icon-wrapper"></div><h3></h3><p></p></div></template>
+  
+  <?!= include('JavaScript'); ?>
+</body>
+</html>

@@ -1,0 +1,668 @@
+<script>
+    // This is the client-side script for the main application, run AFTER login.
+    document.title = "Zhonghua SIL Portal";
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- THEME TOGGLE LOGIC ---
+        const themeToggle = document.getElementById('theme-toggle');
+        const body = document.body;
+
+        const applyTheme = (theme) => {
+            if (theme === 'dark') {
+                body.classList.add('dark-mode');
+            } else {
+                body.classList.remove('dark-mode');
+            }
+        };
+
+        const savedTheme = localStorage.getItem('zh-portal-theme');
+        if (savedTheme) {
+            applyTheme(savedTheme);
+        } else {
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            applyTheme(prefersDark ? 'dark' : 'light');
+        }
+
+        themeToggle.addEventListener('click', () => {
+            const isDarkMode = body.classList.contains('dark-mode');
+            if (isDarkMode) {
+                applyTheme('light');
+                localStorage.setItem('zh-portal-theme', 'light');
+            } else {
+                applyTheme('dark');
+                localStorage.setItem('zh-portal-theme', 'dark');
+            }
+        });
+
+        // --- MAIN APP LOGIC ---
+        const app = {
+            state: { currentUser: null, currentView: 'homepage', isTransitioning: false, classData: {}, activeStudentList: { className: null } },
+            elements: { 
+                container: document.getElementById('app-container'),
+                userName: document.getElementById('user-name'), 
+                taskbar: document.querySelector('.taskbar'), 
+                backButton: document.querySelector('.back-button'), 
+                noteTextarea: document.getElementById('note-textarea'),
+                messageArea: document.getElementById('message-area'),
+                confirmClearModal: document.getElementById('confirm-clear-modal'),
+                tutorialModal: document.getElementById('tutorial-modal') 
+            },
+            init() {
+              this.events.init();
+              app.elements.container.style.opacity = '0'; 
+              this.api.getUserData().then(userData => this.handleUserDataSuccess(userData)).catch(err => this.handleUserDataFailure(err));
+            },
+            handleUserDataSuccess(userData) {
+              if (userData && userData.error) { this.handleUserDataFailure(userData.error); return; }
+              this.state.currentUser = userData;
+              this.elements.userName.textContent = userData.name;
+              this.ui.updateRoleUI(userData.role);
+              this.ui.hideInitialLoading();
+              app.elements.container.style.opacity = '1'; 
+              this.ui.showView('homepage');
+            },
+            handleUserDataFailure(error) {
+              console.error('CRITICAL FAILURE:', error);
+              this.ui.hideInitialLoading();
+              const errorMessage = (error && error.message) ? error.message : "A critical error occurred while loading your profile. Please refresh the page.";
+              this.elements.container.innerHTML = `<div class="error-message">${errorMessage}</div>`;
+              this.elements.container.style.opacity = '1';
+            },
+            events: {
+              init() { 
+                document.body.addEventListener('click', this.handleGlobalClick.bind(this)); 
+                
+                app.elements.noteTextarea.addEventListener('input', () => {
+                    const text = app.elements.noteTextarea.value;
+                    const wordCounter = document.getElementById('word-counter');
+                    if (text.trim() === '') {
+                        wordCounter.textContent = '0 words';
+                        return;
+                    }
+                    const wordCount = text.trim().split(/\s+/).length;
+                    wordCounter.textContent = `${wordCount} word${wordCount === 1 ? '' : 's'}`;
+                });
+              },
+              handleGlobalClick(e) {
+                const target = e.target;
+                const viewTarget = target.closest('[data-view]');
+                const actionTarget = target.closest('[data-action]');
+                
+                if (viewTarget) {
+                    app.ui.showView(viewTarget.dataset.view);
+                }
+                
+                if (actionTarget) {
+                  e.preventDefault();
+                  const { action, className, studentEmail, subIndex } = actionTarget.dataset;
+                  switch (action) {
+                    case 'logout': app.ui.handleLogout(); break;
+                    case 'toggle-details': app.ui.toggleDetails(actionTarget); break;
+                    case 'view-class': app.ui.renderStudentList(className); break;
+                    case 'back-to-classes': app.ui.renderClassList(); break;
+                    case 'show-comment-view': app.ui.renderCommentView({ studentEmail, subIndex }); break;
+                    case 'back-to-student-list': app.ui.showView('statistics', () => app.ui.renderStudentList(app.state.activeStudentList.className)); break;
+                    case 'submit-comment': app.ui.handleCommentSubmit(actionTarget); break;
+                    case 'save-note': app.notepad.save(); break;
+                    case 'load-note': app.notepad.load(); break;
+                    case 'clear-editor': app.ui.showModal(app.elements.confirmClearModal); break;
+                    case 'confirm-clear': app.notepad.clear(); app.ui.hideModal(app.elements.confirmClearModal); break;
+                    case 'export-text': app.notepad.export(); break;
+                    case 'close-modal': app.ui.hideModal(actionTarget.closest('.modal-overlay')); break;
+                    case 'start-tutorial': app.ui.showTutorial(); break;
+                  }
+                }
+              }
+            },
+            api: {
+              run(functionName, ...args) { return new Promise((resolve, reject) => { google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[functionName](...args); }); },
+              getLogoutUrl() { return this.run('getLogoutUrl'); },
+              getUserData() { return this.run('getUserData'); },
+              getDashboardData() { return this.run('getDashboardDataForUser'); },
+              getStatisticsData() { return this.run('getStatisticsData'); },
+              saveComment(id, text) { return this.run('saveComment', id, text); },
+              markCommentAsRead(id) { return this.run('markCommentAsRead', id); },
+              saveNote(content) { return this.run('saveUserNote', content); },
+              loadNote() { return this.run('loadUserNote'); },
+              clearNote() { return this.run('clearUserNote'); }
+            },
+            notepad: {
+                async save() {
+                    const content = app.elements.noteTextarea.value;
+                    app.ui.displayMessage('Saving...', 'success');
+                    try {
+                        const result = await app.api.saveNote(content);
+                        if (result.error) throw new Error(result.error);
+                        app.ui.displayMessage(result.message, 'success');
+                    } catch (err) {
+                        app.ui.displayMessage(`Error: ${err.message}`, 'error');
+                    }
+                },
+                async load() {
+                    app.ui.displayMessage('Loading...', 'success');
+                    try {
+                        const result = await app.api.loadNote();
+                        if (result.error) throw new Error(result.error);
+                        app.elements.noteTextarea.value = result.content;
+                        app.elements.noteTextarea.dispatchEvent(new Event('input'));
+                        app.ui.displayMessage('Draft loaded successfully.', 'success');
+                    } catch (err) {
+                        app.ui.displayMessage(`Error: ${err.message}`, 'error');
+                    }
+                },
+                async clear() {
+                    app.ui.displayMessage('Clearing draft...', 'success');
+                    try {
+                        const result = await app.api.clearNote();
+                        if (result.error) throw new Error(result.error);
+                        app.elements.noteTextarea.value = '';
+                        app.elements.noteTextarea.dispatchEvent(new Event('input'));
+                        app.ui.displayMessage(result.message, 'success');
+                    } catch (err) {
+                        app.ui.displayMessage(`Error: ${err.message}`, 'error');
+                    }
+                },
+                export() {
+                    const text = app.elements.noteTextarea.value;
+                    const blob = new Blob([text], { type: 'text/plain' });
+                    const anchor = document.createElement('a');
+                    anchor.download = 'reflection_draft.txt';
+                    anchor.href = window.URL.createObjectURL(blob);
+                    anchor.click();
+                    window.URL.revokeObjectURL(anchor.href);
+                    app.ui.displayMessage('Draft exported as .txt file.', 'success');
+                }
+            },
+            ui: {
+              handleLogout() {
+                const logoutBtn = document.getElementById('logout-button');
+                logoutBtn.disabled = true;
+                
+                document.body.classList.add('is-logging-out');
+
+                let logoutOverlay = document.createElement('div');
+                logoutOverlay.id = 'loading-overlay';
+                logoutOverlay.innerHTML = '<div class="loader"></div><p>Logging out...</p>';
+                document.body.appendChild(logoutOverlay);
+                logoutOverlay.classList.add('is-active');
+                
+                app.api.getLogoutUrl().then(url => {
+                  window.top.location.href = url;
+                }).catch(err => {
+                  alert("Could not log out. Please close the tab.");
+                  logoutBtn.disabled = false;
+                  document.body.classList.remove('is-logging-out');
+                  logoutOverlay.remove();
+                });
+              },
+              showView(viewId, onComplete) {
+                if (viewId === app.state.currentView || app.state.isTransitioning) { if (onComplete) onComplete(); return; }
+                app.state.isTransitioning = true;
+                const oldView = document.getElementById(app.state.currentView);
+                const newView = document.getElementById(viewId);
+                oldView?.classList.remove('is-active');
+                setTimeout(() => {
+                  oldView?.classList.add('is-hidden');
+                  if (newView) {
+                    newView.classList.remove('is-hidden');
+                    if (viewId === 'dashboard' && !newView.dataset.loaded) app.ui.renderDashboard();
+                    if (viewId === 'statistics' && !newView.dataset.loaded) app.ui.renderStatistics();
+                    if (viewId === 'comment' && !newView.querySelector('.comment-view-header')) app.ui.renderPlaceholder(newView, '👈', 'Select a Submission', "Go to 'Submissions' and select a reflection to comment on.");
+                    if (viewId === 'notepad') app.notepad.load();
+
+                    const onTransitionEnd = () => {
+                      app.state.isTransitioning = false;
+                      if (onComplete) onComplete();
+                      newView.removeEventListener('transitionend', onTransitionEnd);
+                    };
+                    newView.addEventListener('transitionend', onTransitionEnd);
+                    
+                    setTimeout(() => newView.classList.add('is-active'), 20);
+                  } else { app.state.isTransitioning = false; }
+                  const isHomePage = (viewId === 'homepage');
+                  app.elements.backButton.classList.toggle('is-hidden', isHomePage);
+                  app.elements.taskbar.classList.toggle('is-hidden', isHomePage);
+                  document.querySelectorAll('.taskbar-tab').forEach(t => t.classList.remove('active'));
+                  document.querySelector(`.taskbar-tab[data-view="${viewId}"]`)?.classList.add('active');
+                  app.state.currentView = viewId;
+                }, 300);
+              },
+              hideInitialLoading() {
+                const loadingEl = document.getElementById('initial-loading');
+                if (loadingEl) {
+                    loadingEl.classList.remove('is-active');
+                    setTimeout(() => loadingEl.remove(), 500);
+                }
+              },
+              updateRoleUI(role) {
+                document.body.classList.remove('role-student', 'role-staff', 'role-admin');
+                document.body.classList.add(`role-${role}`);
+
+                const badge = document.getElementById('taskbar-status-badge');
+                badge.className = 'taskbar-status-badge';
+                badge.innerHTML = ''; 
+                if (role === 'admin') { badge.innerHTML = '<span>⭐</span><span>ADMIN</span>'; badge.classList.add('status-badge--admin'); }
+                else if (role === 'staff') { badge.innerHTML = '<span>🏛️</span><span>STAFF</span>'; badge.classList.add('status-badge--staff'); }
+              },
+              toggleDetails(headerElement) {
+                const row = headerElement.closest('.stat-student-row');
+                const list = row.querySelector('.stat-submissions-list');
+                const icon = headerElement.querySelector('.stat-toggle-icon');
+                const isOpen = list.classList.toggle('is-open');
+                headerElement.classList.toggle('is-open', isOpen);
+                if (icon) icon.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+                
+                if(app.state.currentUser.role === 'student' && isOpen) {
+                    const unreadComments = list.querySelectorAll('.teacher-comment-card.unread-comment');
+                    if (unreadComments.length > 0) {
+                        app.api.markCommentAsRead(row.dataset.submissionId).then(() => {
+                            unreadComments.forEach(card => card.classList.remove('unread-comment'));
+                            const commentIcon = row.querySelector('.comment-icon-wrapper.is-pulsing');
+                            if(commentIcon) commentIcon.classList.remove('is-pulsing');
+
+                            if (!document.querySelector('.teacher-comment-card.unread-comment')) {
+                                document.querySelector('.taskbar-tab[data-view="dashboard"] .notification-dot').classList.remove('is-visible');
+                            }
+                        });
+                    }
+                }
+              },
+              renderPlaceholder(view, iconSymbol, title, text) {
+                const container = view.querySelector('.content-wrapper');
+                const template = document.getElementById('template-placeholder');
+                const clone = template.content.cloneNode(true);
+                
+                clone.querySelector('.placeholder-icon-wrapper').textContent = iconSymbol;
+                clone.querySelector('h3').textContent = title;
+                clone.querySelector('p').textContent = text;
+                
+                container.innerHTML = '';
+                container.appendChild(clone);
+              },
+              async renderDashboard() {
+                const view = document.getElementById('dashboard');
+                const container = view.querySelector('.content-wrapper');
+                container.innerHTML = `<div class="loading">Loading dashboard...</div>`;
+                try {
+                  const data = await app.api.getDashboardData();
+                  if (!data) throw new Error("Received an empty response from the server.");
+                  if (data.error) throw new Error(data.error);
+                  
+                  view.dataset.loaded = true;
+                  container.innerHTML = '';
+
+                  if (data.latestSubmission) {
+                    const infoTemplate = document.getElementById('template-user-info-card');
+                    const infoClone = infoTemplate.content.cloneNode(true);
+                    const roleCapitalized = data.role.charAt(0).toUpperCase() + data.role.slice(1);
+                    infoClone.querySelector('[data-field="user-name-and-role"]').textContent = `${data.name}, ${roleCapitalized}`;
+                    const latestSub = data.submissions.length > 0 ? data.submissions.sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp))[0] : null;
+
+                    if (latestSub) {
+                        infoClone.querySelector('[data-field="latest-sil-number"]').textContent = latestSub.silNumber || 'N/A';
+                        infoClone.querySelector('[data-field="latest-sil-tier"]').textContent = `Tier: ${latestSub.tier || 'N/A'}`;
+                    }
+                    infoClone.querySelector('[data-field="learn"]').textContent = data.latestSubmission.learn || 'Not provided.';
+                    infoClone.querySelector('[data-field="challenge"]').textContent = data.latestSubmission.challenge || 'Not provided.';
+                    infoClone.querySelector('[data-field="grow"]').textContent = data.latestSubmission.grow || 'Not provided.';
+                    container.appendChild(infoClone);
+                  }
+
+                  const submissionsTitle = document.createElement('h3');
+                  submissionsTitle.className = 'section-title';
+                  submissionsTitle.style.textAlign = 'left';
+                  submissionsTitle.style.marginTop = '32px';
+                  submissionsTitle.textContent = 'Your Submissions';
+                  container.appendChild(submissionsTitle);
+
+                  const listContainer = document.createElement('div');
+                  listContainer.className = 'statistics-container';
+
+                  if (data.hasUnreadComments) { document.querySelector('.taskbar-tab[data-view="dashboard"] .notification-dot').classList.add('is-visible'); }
+                  
+                  if (!data.submissions || data.submissions.length === 0) {
+                    this.renderPlaceholder({querySelector: () => listContainer}, '🎉', 'All Clear!', 'You have no reflections submitted yet. Head to the Submit tab!');
+                    container.appendChild(listContainer);
+                    return; 
+                  }
+                  
+                  const template = document.getElementById('template-dashboard-item');
+                  data.submissions.forEach(sub => {
+                      const clone = template.content.cloneNode(true);
+                      const row = clone.querySelector('.stat-student-row');
+                      row.dataset.submissionId = sub.submissionId;
+                      clone.querySelector('.stat-header-name').textContent = sub.silNumber;
+                      clone.querySelector('.stat-header-email').textContent = `Tier: ${sub.tier} | Submitted: ${new Date(sub.timestamp).toLocaleDateString()}`;
+                      clone.querySelector('[data-field="learn"]').textContent = sub.learn || 'Not provided.';
+                      clone.querySelector('[data-field="challenge"]').textContent = sub.challenge || 'Not provided.';
+                      clone.querySelector('[data-field="grow"]').textContent = sub.grow || 'Not provided.';
+                      
+                      const detailsWrapper = clone.querySelector('.details-inner-wrapper');
+                      const templateCard = clone.querySelector('.teacher-comment-card');
+                      if(templateCard) templateCard.remove(); 
+
+                      if (sub.comment && sub.comment.length > 0) {
+                        const commentIcon = clone.querySelector('.comment-icon-wrapper');
+                        commentIcon.classList.remove('is-hidden');
+                        let hasUnread = false;
+
+                        sub.comment.forEach(commentObj => {
+                            if(!templateCard) return;
+                            const newCommentCard = templateCard.cloneNode(true);
+                            newCommentCard.classList.remove('is-hidden');
+                            newCommentCard.querySelector('.detail-label').textContent = `Comment from ${commentObj.commenter || 'Teacher'}`;
+                            newCommentCard.querySelector('[data-field="comment"]').textContent = commentObj.text;
+                            
+                            if (commentObj.status === 'unread') {
+                                newCommentCard.classList.add('unread-comment');
+                                hasUnread = true;
+                            }
+                            detailsWrapper.appendChild(newCommentCard);
+                        });
+
+                        if(hasUnread) {
+                            commentIcon.classList.add('is-pulsing');
+                        }
+                      }
+                      listContainer.appendChild(clone);
+                  });
+                  container.appendChild(listContainer);
+                } catch (err) {
+                  console.error("Dashboard Error:", err);
+                  const errorMessage = (err && err.message) ? err.message : "An unknown error occurred.";
+                  container.innerHTML = `<div class="error-message">Error loading dashboard: ${errorMessage}</div>`;
+                }
+              },
+              async renderStatistics() {
+                const view = document.getElementById('statistics');
+                const container = view.querySelector('.content-wrapper');
+                container.innerHTML = `<div class="loading">Loading submissions...</div>`;
+                try {
+                    const result = await app.api.getStatisticsData();
+                    if (!result) throw new Error("Received an empty response from the server.");
+                    if (result.error) throw new Error(result.error);
+                    app.state.classData = result.data;
+                    view.dataset.loaded = true;
+                    this.renderClassList();
+                } catch (err) {
+                    console.error("Statistics Error:", err);
+                    const errorMessage = (err && err.message) ? err.message : "An unknown error occurred.";
+                    container.innerHTML = `<div class="error-message">Error: ${errorMessage}</div>`;
+                }
+              },
+              renderClassList() {
+                const view = document.getElementById('statistics');
+                const container = view.querySelector('.content-wrapper');
+                container.innerHTML = `<h3 class="section-title">Submissions by Class</h3>`;
+                const classGrid = document.createElement('div');
+                classGrid.className = 'class-grid';
+                
+                const sortedClasses = Object.keys(app.state.classData).sort();
+                if (sortedClasses.length === 0) {
+                    this.renderPlaceholder({querySelector: () => container}, '📭', 'No Classes Found', 'There are no students or classes assigned in the system yet.');
+                    return;
+                }
+
+                const template = document.getElementById('template-class-card');
+                sortedClasses.forEach(className => {
+                    const clone = template.content.cloneNode(true);
+                    const card = clone.querySelector('.class-card');
+                    card.dataset.action = 'view-class';
+                    card.dataset.className = className;
+                    clone.querySelector('.class-card-name').textContent = className;
+                    const totalStudents = app.state.classData[className].length;
+                    clone.querySelector('.class-card-count').textContent = `${totalStudents} student(s) in class`;
+                    classGrid.appendChild(clone);
+                });
+                container.appendChild(classGrid);
+              },
+              renderStudentList(className) {
+                app.state.activeStudentList.className = className;
+                const view = document.getElementById('statistics');
+                const container = view.querySelector('.content-wrapper');
+                const studentData = app.state.classData[className];
+                
+                container.innerHTML = `
+                  <div class="student-list-header">
+                    <button class="btn btn-outline" data-action="back-to-classes">← All Classes</button>
+                    <h3 class="section-title">${className}</h3>
+                  </div>
+                `;
+                const listContainer = document.createElement('div');
+                listContainer.className = 'statistics-container';
+                
+                if (!studentData || studentData.length === 0) {
+                  listContainer.innerHTML = `<div class="no-submissions">No students found for this class.</div>`;
+                } else {
+                  const template = document.getElementById('template-student-row');
+                  const subTemplate = document.getElementById('template-submission-entry');
+                  studentData.forEach(student => {
+                      const rowClone = template.content.cloneNode(true);
+                      const row = rowClone.querySelector('.stat-student-row');
+                      row.dataset.studentEmail = student.email;
+                      rowClone.querySelector('.stat-header-name').textContent = student.name;
+                      rowClone.querySelector('.stat-header-email').textContent = student.email;
+                      rowClone.querySelector('.stat-submission-count').textContent = `${student.submissions.length} Submission${student.submissions.length === 1 ? '' : 's'}`;
+                      
+                      const hasComment = student.submissions.some(s => s.comment && s.comment.length > 0);
+                      if(hasComment) rowClone.querySelector('.comment-icon-wrapper').classList.remove('is-hidden');
+                      
+                      const detailsWrapper = rowClone.querySelector('.details-inner-wrapper');
+                      if (student.submissions.length > 0) {
+                        student.submissions.forEach((sub, index) => {
+                            const subClone = subTemplate.content.cloneNode(true);
+                            subClone.querySelector('[data-field="sil-number-ts"]').textContent = `${sub.silNumber} (Submitted: ${new Date(sub.timestamp).toLocaleDateString()})`;
+                            subClone.querySelector('[data-field="learn"]').textContent = sub.learn || 'Not provided.';
+                            subClone.querySelector('[data-field="challenge"]').textContent = sub.challenge || 'Not provided.';
+                            subClone.querySelector('[data-field="grow"]').textContent = sub.grow || 'Not provided.';
+                            
+                            if (app.state.currentUser.role === 'staff') { 
+                                const actionsContainer = subClone.querySelector('.submission-actions');
+                                const commentBtn = document.createElement('button');
+                                commentBtn.className = 'btn btn-comment';
+                                commentBtn.dataset.action = 'show-comment-view';
+                                commentBtn.dataset.studentEmail = student.email;
+                                commentBtn.dataset.subIndex = index;
+                                
+                                let buttonText = 'Leave Comment';
+                                if (sub.comment && sub.comment.length > 0) {
+                                    buttonText = 'View / Add Comment';
+                                    commentBtn.classList.add('has-comment');
+                                }
+                                commentBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>${buttonText}</span>`;
+                                actionsContainer.appendChild(commentBtn);
+                            }
+                            detailsWrapper.appendChild(subClone);
+                        });
+                      } else {
+                        detailsWrapper.innerHTML = `<div class="no-submissions">This student has no submissions yet.</div>`;
+                      }
+                      listContainer.appendChild(rowClone);
+                  });
+                }
+                container.appendChild(listContainer);
+              },
+              renderCommentView({ studentEmail, subIndex }) {
+                try {
+                  const className = app.state.activeStudentList.className;
+                  if (!className || !app.state.classData[className]) throw new Error("Could not find active class data.");
+                  
+                  const student = app.state.classData[className].find(s => s.email === studentEmail);
+                  if (!student) throw new Error(`Could not find student with email ${studentEmail}.`);
+
+                  const submission = student.submissions[parseInt(subIndex, 10)];
+                  if (!submission) throw new Error(`Could not find submission with index ${subIndex}.`);
+                  
+                  app.ui.showView('comment', () => {
+                    const view = document.getElementById('comment');
+                    const container = view.querySelector('.content-wrapper');
+                    const template = document.getElementById('template-comment-view');
+                    const clone = template.content.cloneNode(true);
+
+                    clone.querySelector('[data-field="student-name"]').textContent = student.name;
+                    clone.querySelector('[data-field="student-email"]').textContent = student.email;
+                    clone.querySelector('[data-field="sil-number"]').textContent = submission.silNumber;
+                    clone.querySelector('[data-field="learn"]').textContent = submission.learn;
+                    clone.querySelector('[data-field="challenge"]').textContent = submission.challenge;
+                    clone.querySelector('[data-field="grow"]').textContent = submission.grow;
+                    
+                    const reflectionPreview = clone.querySelector('.reflection-preview');
+
+                    if (submission.comment && submission.comment.length > 0) {
+                        const prevCommentsContainer = document.createElement('div');
+                        prevCommentsContainer.className = 'previous-comments-container';
+                        
+                        const title = document.createElement('h4');
+                        title.className = 'detail-label';
+                        title.textContent = "Previous Comments";
+                        prevCommentsContainer.appendChild(title);
+                        
+                        submission.comment.slice().reverse().forEach(commentObj => {
+                            const commentItem = document.createElement('div');
+                            commentItem.className = 'previous-comment-item';
+                            
+                            const commenterNameEl = document.createElement('p');
+                            commenterNameEl.className = 'commenter-name';
+                            commenterNameEl.textContent = `${commentObj.commenter || 'Teacher'} wrote:`;
+
+                            const commentTextEl = document.createElement('p');
+                            commentTextEl.className = 'comment-text';
+                            commentTextEl.textContent = commentObj.text;
+                            
+                            commentItem.appendChild(commenterNameEl);
+                            commentItem.appendChild(commentTextEl);
+                            prevCommentsContainer.appendChild(commentItem);
+                        });
+                        
+                        reflectionPreview.parentNode.insertBefore(prevCommentsContainer, reflectionPreview.nextSibling);
+                    }
+
+                    clone.querySelector('#comment-textarea').value = '';
+                    
+                    const submitBtn = clone.querySelector('[data-action="submit-comment"]');
+                    submitBtn.dataset.submissionId = submission.submissionId;
+                    
+                    container.innerHTML = '';
+                    container.appendChild(clone);
+                  });
+                } catch (err) {
+                    console.error("Failed to render comment view:", err);
+                    alert(`Could not open the comment screen. A data error occurred: ${err.message}`);
+                }
+              },
+              async handleCommentSubmit(button) {
+                const { submissionId } = button.dataset;
+                const textarea = document.getElementById('comment-textarea');
+                const commentText = textarea.value.trim();
+                
+                if (!commentText) {
+                    alert("Comment cannot be empty.");
+                    return;
+                }
+
+                button.disabled = true;
+                button.textContent = 'Saving...';
+                
+                try {
+                  const result = await app.api.saveComment(submissionId, commentText);
+                  if (!result) throw new Error("Server did not respond when saving comment.");
+                  if (result.error) throw new Error(result.error);
+                  
+                  const res = await app.api.getStatisticsData();
+                  if (res.error) throw new Error(res.error);
+                  app.state.classData = res.data;
+
+                  this.showView('statistics', () => {
+                    this.renderStudentList(app.state.activeStudentList.className);
+                  });
+
+                } catch (err) {
+                    const errorMessage = (err && err.message) ? err.message : "An unknown error occurred.";
+                    alert(`Error saving comment: ${errorMessage}`);
+                    button.disabled = false;
+                    button.textContent = 'Save Comment';
+                }
+              },
+              displayMessage(text, type = 'success') {
+                  const area = app.elements.messageArea;
+                  area.textContent = text;
+                  area.className = `message ${type}`;
+                  setTimeout(() => { area.textContent = ''; area.className = 'message'; }, 4000);
+              },
+              showModal(modalElement) { modalElement.classList.remove('is-hidden'); },
+              hideModal(modalElement) { modalElement.classList.add('is-hidden'); },
+              _buildTutorialSteps(steps) {
+                const list = document.createElement('ol');
+                steps.forEach(step => {
+                    const listItem = document.createElement('li');
+                    const stepTitle = document.createElement('strong');
+                    stepTitle.textContent = step.title;
+                    const stepDesc = document.createElement('span');
+                    stepDesc.textContent = ` - ${step.description}`;
+                    listItem.appendChild(stepTitle);
+                    listItem.appendChild(stepDesc);
+                    list.appendChild(listItem);
+                });
+                return list;
+              },
+              // ******************** START: CORRECTED CODE ********************
+              showTutorial() {
+                // Add a check to ensure user data is loaded before proceeding.
+                // This prevents an error if the button is clicked before the user's role is known.
+                if (!app.state.currentUser || !app.state.currentUser.role) {
+                    console.error("Cannot show tutorial: User data or role is not available yet.");
+                    alert("User profile is still loading, please try again in a moment.");
+                    return; 
+                }
+
+                const role = app.state.currentUser.role;
+                const modal = app.elements.tutorialModal;
+                const titleEl = modal.querySelector('#tutorial-title');
+                const contentEl = modal.querySelector('#tutorial-content');
+                
+                let steps = [];
+                
+                const studentSteps = [
+                  { title: 'Dashboard', description: 'View your latest reflection, past submissions, and any new comments from your teacher.' },
+                  { title: 'Reflections', description: 'Access the official templates and guiding questions for your reflection.' },
+                  { title: 'Draft Pad', description: 'Use this notepad to write, save, and export drafts of your reflection before submitting.' },
+                  { title: 'Submit', description: 'When you are ready, use the embedded Google Form to submit your final reflection.' }
+                ];
+                
+                const staffSteps = [
+                  { title: 'View Submissions', description: 'See all the classes you are assigned to. Click a class to view all students.' },
+                  { title: 'Check Progress', description: 'Click on a student to expand the list of all their submissions, sorted from newest to oldest.' },
+                  { title: 'Leave Comments', description: 'Click the "Leave Comment" button on any submission to provide feedback and see comments from other teachers.' }
+                ];
+                
+                const adminSteps = [
+                    { title: 'Full Access', description: 'As an Admin, you can view all submissions from all classes and students in the school.'},
+                    { title: 'Student View', description: 'You also have access to the student dashboard to view your own submissions and use the Draft Pad.'},
+                    { title: 'Read-Only', description: 'Commenting is restricted to users with the "Staff" role to maintain clear feedback channels.'}
+                ]
+
+                switch(role) {
+                    case 'student':
+                        titleEl.textContent = 'Student Portal Guide';
+                        steps = studentSteps;
+                        break;
+                    case 'staff':
+                        titleEl.textContent = 'Staff Portal Guide';
+                        steps = staffSteps;
+                        break;
+                    case 'admin':
+                        titleEl.textContent = 'Admin Portal Guide';
+                        steps = adminSteps;
+                        break;
+                }
+
+                contentEl.innerHTML = '';
+                contentEl.appendChild(this._buildTutorialSteps(steps));
+                this.showModal(modal);
+              }
+              // ********************* END: CORRECTED CODE *********************
+            }
+        };
+      app.init();
+    });
+</script>
